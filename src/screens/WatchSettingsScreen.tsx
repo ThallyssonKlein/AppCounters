@@ -1,60 +1,32 @@
-import React, {useState} from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  useWindowDimensions,
-} from 'react-native';
-import type {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {useCounters} from '../context/CountersContext';
-import {Counter} from '../types/Counter';
-import type {RootStackParamList} from '../../App';
+import React from 'react';
+import {ScrollView, StyleSheet, Text, TouchableOpacity} from 'react-native';
+import {useCounters} from '@context/CountersContext';
+import {useAddCounterForm} from '@hooks/useAddCounterForm';
+import {useCounterRename} from '@hooks/useCounterRename';
+import {useWatchInset} from '@hooks/useWatchInset';
+import {ErrorBanner} from '@components/ErrorBanner';
+import {WatchAddCounterForm} from '@components/WatchAddCounterForm';
+import {WatchCounterRow} from '@components/WatchCounterRow';
+import type {SettingsScreenProps} from '@navigation/types';
+import {confirmDestructiveAction} from '@services/confirmDialog';
+import type {Counter} from '@app-types/Counter';
+import {theme} from '@theme/theme';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+export function WatchSettingsScreen({navigation}: SettingsScreenProps) {
+  const {counters, errorMessage, removeCounter} = useCounters();
+  const {newName, setNewName, submitNewCounter} = useAddCounterForm();
+  const {editingId, editingName, setEditingName, startEditing, confirmEditing} =
+    useCounterRename();
+  const inset = useWatchInset();
 
-/**
- * Compact counter management for Wear OS: a single vertical scroll that keeps
- * its content inside a round display. Tap a name to rename it.
- */
-export default function WatchSettingsScreen({navigation}: Props) {
-  const {counters, addCounter, removeCounter, renameCounter} = useCounters();
-  const {width} = useWindowDimensions();
-  const [newName, setNewName] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState('');
-
-  const inset = Math.round(width * 0.15);
-
-  const handleAdd = () => {
-    const trimmed = newName.trim();
-    if (trimmed) {
-      addCounter(trimmed);
-      setNewName('');
-    }
-  };
-
-  const handleConfirmEdit = () => {
-    const trimmed = editingName.trim();
-    if (editingId && trimmed) {
-      renameCounter(editingId, trimmed);
-    }
-    setEditingId(null);
-  };
-
-  const handleDelete = (counter: Counter) => {
-    Alert.alert('Delete?', `"${counter.name}" will be removed.`, [
-      {text: 'Cancel', style: 'cancel'},
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => removeCounter(counter.id),
-      },
-    ]);
-  };
+  const handleDone = () => navigation.goBack();
+  const handleDelete = (counter: Counter) =>
+    confirmDestructiveAction({
+      title: 'Delete?',
+      message: `"${counter.name}" will be removed.`,
+      confirmLabel: 'Delete',
+      onConfirm: () => removeCounter(counter.id),
+    });
 
   return (
     <ScrollView
@@ -62,54 +34,25 @@ export default function WatchSettingsScreen({navigation}: Props) {
       contentContainerStyle={{paddingHorizontal: inset, paddingVertical: inset}}
       keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Counters</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="New counter"
-        placeholderTextColor="#8E8E93"
-        value={newName}
-        onChangeText={setNewName}
-        onSubmitEditing={handleAdd}
-        returnKeyType="done"
+      {errorMessage && <ErrorBanner message={errorMessage} />}
+      <WatchAddCounterForm
+        name={newName}
+        onNameChange={setNewName}
+        onSubmit={submitNewCounter}
       />
-      <TouchableOpacity style={styles.addButton} onPress={handleAdd}>
-        <Text style={styles.addButtonText}>Add</Text>
-      </TouchableOpacity>
-
       {counters.map(counter => (
-        <View key={counter.id} style={styles.row}>
-          {editingId === counter.id ? (
-            <TextInput
-              style={[styles.rowName, styles.editInput]}
-              value={editingName}
-              onChangeText={setEditingName}
-              onSubmitEditing={handleConfirmEdit}
-              onBlur={handleConfirmEdit}
-              autoFocus
-            />
-          ) : (
-            <TouchableOpacity
-              style={styles.rowNameTouch}
-              onPress={() => {
-                setEditingId(counter.id);
-                setEditingName(counter.name);
-              }}>
-              <Text style={styles.rowName} numberOfLines={1}>
-                {counter.name}
-              </Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={() => handleDelete(counter)}>
-            <Text style={styles.deleteText}>✕</Text>
-          </TouchableOpacity>
-        </View>
+        <WatchCounterRow
+          key={counter.id}
+          counter={counter}
+          isEditing={editingId === counter.id}
+          editingName={editingName}
+          onEditingNameChange={setEditingName}
+          onStartEditing={startEditing}
+          onConfirmEditing={confirmEditing}
+          onDelete={handleDelete}
+        />
       ))}
-
-      <TouchableOpacity
-        style={styles.doneButton}
-        onPress={() => navigation.goBack()}>
+      <TouchableOpacity style={styles.doneButton} onPress={handleDone}>
         <Text style={styles.doneText}>Done</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -119,78 +62,25 @@ export default function WatchSettingsScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: theme.colors.black,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontSize: theme.fontSize.md,
+    fontWeight: theme.fontWeight.bold,
+    color: theme.colors.white,
     textAlign: 'center',
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#1C1C1E',
-    color: '#FFFFFF',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    fontSize: 14,
-  },
-  addButton: {
-    backgroundColor: '#0A84FF',
-    borderRadius: 18,
-    paddingVertical: 8,
-    alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 12,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1C1C1E',
-    borderRadius: 18,
-    paddingLeft: 14,
-    marginBottom: 6,
-  },
-  rowNameTouch: {
-    flex: 1,
-    paddingVertical: 8,
-  },
-  rowName: {
-    flex: 1,
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  editInput: {
-    paddingVertical: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#0A84FF',
-  },
-  deleteButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  deleteText: {
-    color: '#FF6961',
-    fontSize: 14,
-    fontWeight: '700',
+    marginBottom: theme.spacing.sm,
   },
   doneButton: {
-    backgroundColor: '#2C2C2E',
-    borderRadius: 18,
-    paddingVertical: 8,
+    backgroundColor: theme.colors.watchSurfaceRaised,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.sm,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: theme.spacing.sm,
   },
   doneText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 14,
+    color: theme.colors.white,
+    fontWeight: theme.fontWeight.semibold,
+    fontSize: theme.fontSize.sm,
   },
 });

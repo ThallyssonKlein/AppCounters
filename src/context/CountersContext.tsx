@@ -1,94 +1,89 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-} from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Counter} from '../types/Counter';
+import React, {createContext, useCallback, useContext, useMemo} from 'react';
+import type {ReactNode} from 'react';
+import type {Counter} from '@app-types/Counter';
+import {usePersistedCounters} from '@hooks/usePersistedCounters';
 
-const STORAGE_KEY = '@app_counters/counters';
-
-type CountersContextValue = {
-  counters: Counter[];
+export type CountersContextValue = Readonly<{
+  counters: readonly Counter[];
   isLoading: boolean;
+  errorMessage?: string;
   addCounter: (name: string) => void;
   removeCounter: (id: string) => void;
   renameCounter: (id: string, name: string) => void;
   increment: (id: string) => void;
   decrement: (id: string) => void;
   resetAll: () => void;
-};
+}>;
 
 const CountersContext = createContext<CountersContextValue | undefined>(
   undefined,
 );
 
-export function CountersProvider({children}: {children: React.ReactNode}) {
-  const [counters, setCounters] = useState<Counter[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export function CountersProvider({children}: {children: ReactNode}) {
+  const {counters, setCounters, isLoading, errorMessage} =
+    usePersistedCounters();
 
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then(stored => {
-        if (stored) {
-          setCounters(JSON.parse(stored));
-        }
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
+  const addCounter = useCallback(
+    (name: string) => {
+      setCounters(previous => [
+        ...previous,
+        {id: Date.now().toString(), name, value: 0},
+      ]);
+    },
+    [setCounters],
+  );
 
-  useEffect(() => {
-    if (!isLoading) {
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(counters));
-    }
-  }, [counters, isLoading]);
+  const removeCounter = useCallback(
+    (id: string) => {
+      setCounters(previous => previous.filter(counter => counter.id !== id));
+    },
+    [setCounters],
+  );
 
-  const addCounter = useCallback((name: string) => {
-    setCounters(prev => [
-      ...prev,
-      {id: Date.now().toString(), name, value: 0},
-    ]);
-  }, []);
+  const renameCounter = useCallback(
+    (id: string, name: string) => {
+      setCounters(previous =>
+        previous.map(counter =>
+          counter.id === id ? {...counter, name} : counter,
+        ),
+      );
+    },
+    [setCounters],
+  );
 
-  const removeCounter = useCallback((id: string) => {
-    setCounters(prev => prev.filter(counter => counter.id !== id));
-  }, []);
+  const increment = useCallback(
+    (id: string) => {
+      setCounters(previous =>
+        previous.map(counter =>
+          counter.id === id ? {...counter, value: counter.value + 1} : counter,
+        ),
+      );
+    },
+    [setCounters],
+  );
 
-  const renameCounter = useCallback((id: string, name: string) => {
-    setCounters(prev =>
-      prev.map(counter => (counter.id === id ? {...counter, name} : counter)),
-    );
-  }, []);
-
-  const increment = useCallback((id: string) => {
-    setCounters(prev =>
-      prev.map(counter =>
-        counter.id === id ? {...counter, value: counter.value + 1} : counter,
-      ),
-    );
-  }, []);
-
-  const decrement = useCallback((id: string) => {
-    setCounters(prev =>
-      prev.map(counter =>
-        counter.id === id
-          ? {...counter, value: Math.max(0, counter.value - 1)}
-          : counter,
-      ),
-    );
-  }, []);
+  const decrement = useCallback(
+    (id: string) => {
+      setCounters(previous =>
+        previous.map(counter =>
+          counter.id === id
+            ? {...counter, value: Math.max(0, counter.value - 1)}
+            : counter,
+        ),
+      );
+    },
+    [setCounters],
+  );
 
   const resetAll = useCallback(() => {
-    setCounters(prev => prev.map(counter => ({...counter, value: 0})));
-  }, []);
+    setCounters(previous => previous.map(counter => ({...counter, value: 0})));
+  }, [setCounters]);
 
   const value = useMemo(
     () => ({
       counters,
       isLoading,
+      errorMessage,
       addCounter,
       removeCounter,
       renameCounter,
@@ -99,6 +94,7 @@ export function CountersProvider({children}: {children: React.ReactNode}) {
     [
       counters,
       isLoading,
+      errorMessage,
       addCounter,
       removeCounter,
       renameCounter,
@@ -118,7 +114,8 @@ export function CountersProvider({children}: {children: React.ReactNode}) {
 export function useCounters() {
   const context = useContext(CountersContext);
   if (!context) {
-    throw new Error('useCounters must be used within a CountersProvider');
+    throw new Error('[useCounters] must be used within a CountersProvider');
   }
+
   return context;
 }

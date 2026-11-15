@@ -1,0 +1,75 @@
+const colors = {
+  black: '#000000',
+  white: '#FFFFFF',
+  background: '#F5F5F7',
+  surface: '#FFFFFF',
+  neutral: '#E5E5EA',
+  textPrimary: '#1C1C1E',
+  textMuted: '#8E8E93',
+  primary: '#007AFF',
+  danger: '#FF3B30',
+  dangerSurface: '#FFE5E5',
+  success: '#34C759',
+  watchSurface: '#1C1C1E',
+  watchSurfaceRaised: '#2C2C2E',
+  watchTextSecondary: '#EBEBF0',
+  watchPrimary: '#0A84FF',
+  watchDanger: '#FF6961',
+  watchDangerSurface: '#3A1210',
+  watchInactiveDot: '#48484A',
+} as const;
+
+export const theme = {
+  colors,
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+    xxxl: 40,
+  },
+  radius: {
+    sm: 8,
+    md: 12,
+    lg: 18,
+    xl: 20,
+    pill: 999,
+  },
+  fontSize: {
+    sm: 14,
+    md: 16,
+    lg: 18,
+    xl: 20,
+    xxl: 24,
+    display: 44,
+  },
+  lineHeight: {
+    sm: 22,
+    md: 28,
+  },
+  fontWeight: {
+    semibold: '600',
+    bold: '700',
+  },
+  size: {
+    controlSmall: 36,
+    controlLarge: 48,
+    counterValueMinWidth: 40,
+    pageDot: 5,
+  },
+  shadow: {
+    card: {
+      shadowColor: colors.black,
+      shadowOpacity: 0.05,
+      shadowRadius: 4,
+      shadowOffset: {width: 0, height: 2},
+      elevation: 2,
+    },
+  },
+  layout: {
+    watchInsetRatio: 0.15,
+    watchDotsBottomRatio: 0.06,
+  },
+} as const;
