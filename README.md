@@ -92,3 +92,7 @@ src/
 - **Phone vs watch:** `useIsWatch` treats any window narrower than 300dp as a watch. `RootNavigator` swaps each route's component for its watch variant, and the status bar is hidden on watches.
 - **State and persistence:** `CountersContext` exposes the counter actions through `useCounters()`. `usePersistedCounters` stores counters in AsyncStorage (`@app_counters/counters`) and validates stored text with `parseStoredCounters`. Load and save failures show up in an `ErrorBanner`.
 - **Path aliases:** imports use aliases such as `@components` and `@hooks`, configured in `tsconfig.json`, `babel.config.js` and `jest.config.js`. Keep all three in sync.
+
+## License
+
+Released under the [MIT License](LICENSE).
